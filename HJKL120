@@ -1,0 +1,288 @@
+-- สร้างโดย AI สำหรับ Roblox (Executor จำเป็นต้องรองรับ Remote / UI ตามปกติ)
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local RunService = game:GetService("RunService")
+
+-- ตรวจสอบว่ามี UI เก่าไหม ถ้ามีให้ลบออกก่อน
+if game.CoreGui:FindFirstChild("SSpyHub") then
+    game.CoreGui.SSpyHub:Destroy()
+end
+
+-- สร้าง ScreenGui หลัก
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "SSpyHub"
+ScreenGui.Parent = game.CoreGui
+
+-- ==========================================
+-- 1. ระบบ Key System UI
+-- ==========================================
+local KeyFrame = Instance.new("Frame")
+KeyFrame.Size = UDim2.new(0, 350, 0, 200)
+KeyFrame.Position = UDim2.new(0.5, -175, 0.5, -100)
+KeyFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+KeyFrame.BorderSizePixel = 0
+KeyFrame.Parent = ScreenGui
+
+local KeyCorner = Instance.new("UICorner")
+KeyCorner.CornerRadius = UDim.new(0, 10)
+KeyCorner.Parent = KeyFrame
+
+local KeyTitle = Instance.new("TextLabel")
+KeyTitle.Size = UDim2.new(1, 0, 0, 50)
+KeyTitle.Text = "SSpy Hub - Enter Key"
+KeyTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
+KeyTitle.TextSize = 18
+KeyTitle.Font = Enum.Font.SourceSansBold
+KeyTitle.BackgroundTransparency = 1
+KeyTitle.Parent = KeyFrame
+
+local KeyBox = Instance.new("TextBox")
+KeyBox.Size = UDim2.new(0.8, 0, 0, 40)
+KeyBox.Position = UDim2.new(0.1, 0, 0.4, 0)
+KeyBox.PlaceholderText = "ใส่คีย์ที่นี่ (HJKL120)"
+KeyBox.Text = ""
+KeyBox.TextColor3 = Color3.fromRGB(255, 255, 255)
+KeyBox.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+KeyBox.TextSize = 14
+KeyBox.Font = Enum.Font.SourceSans
+KeyBox.Parent = KeyFrame
+
+local KeyBoxCorner = Instance.new("UICorner")
+KeyBoxCorner.CornerRadius = UDim.new(0, 6)
+KeyBoxCorner.Parent = KeyBox
+
+local SubmitBtn = Instance.new("TextButton")
+SubmitBtn.Size = UDim2.new(0.8, 0, 0, 40)
+SubmitBtn.Position = UDim2.new(0.1, 0, 0.7, 0)
+SubmitBtn.Text = "ยืนยันคีย์"
+SubmitBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+SubmitBtn.BackgroundColor3 = Color3.fromRGB(0, 170, 255)
+SubmitBtn.TextSize = 16
+SubmitBtn.Font = Enum.Font.SourceSansBold
+SubmitBtn.Parent = KeyFrame
+
+local SubmitCorner = Instance.new("UICorner")
+SubmitCorner.CornerRadius = UDim.new(0, 6)
+SubmitCorner.Parent = SubmitBtn
+
+-- ==========================================
+-- 2. เมนูหลัก SSpy UI (เพิ่มขนาดรองรับปุ่มใหม่)
+-- ==========================================
+local MainFrame = Instance.new("ScrollingFrame")
+MainFrame.Size = UDim2.new(0, 400, 0, 380)
+MainFrame.Position = UDim2.new(0.5, -200, 0.5, -190)
+MainFrame.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+MainFrame.BorderSizePixel = 0
+MainFrame.Visible = false
+MainFrame.CanvasSize = UDim2.new(0, 0, 0, 520)
+MainFrame.ScrollBarThickness = 6
+MainFrame.Parent = ScreenGui
+
+local MainCorner = Instance.new("UICorner")
+MainCorner.CornerRadius = UDim.new(0, 10)
+MainCorner.Parent = MainFrame
+
+local MainTitle = Instance.new("TextLabel")
+MainTitle.Size = UDim2.new(1, 0, 0, 40)
+MainTitle.Text = "SSpy Hub - Control Panel"
+MainTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
+MainTitle.TextSize = 18
+MainTitle.Font = Enum.Font.SourceSansBold
+MainTitle.BackgroundTransparency = 1
+MainTitle.Parent = MainFrame
+
+-- ปุ่มเปิด/ปิดแบบกดครั้งเดียว (Toggle Button บนหน้าจอ)
+local ToggleUIBtn = Instance.new("TextButton")
+ToggleUIBtn.Size = UDim2.new(0, 100, 0, 35)
+ToggleUIBtn.Position = UDim2.new(0, 10, 0, 10)
+ToggleUIBtn.Text = "เปิด/ปิด เมนู"
+ToggleUIBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+ToggleUIBtn.BackgroundColor3 = Color3.fromRGB(70, 70, 70)
+ToggleUIBtn.TextSize = 14
+ToggleUIBtn.Font = Enum.Font.SourceSansBold
+ToggleUIBtn.Visible = false
+ToggleUIBtn.Parent = ScreenGui
+
+local ToggleUICorner = Instance.new("UICorner")
+ToggleUICorner.CornerRadius = UDim.new(0, 6)
+ToggleUICorner.Parent = ToggleUIBtn
+
+-- ==========================================
+-- ฟังก์ชันสร้างปุ่มในเมนูหลัก
+-- ==========================================
+local function createButton(name, posY, callback)
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(0.85, 0, 0, 35)
+    btn.Position = UDim2.new(0.075, 0, 0, posY)
+    btn.Text = name
+    btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    btn.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+    btn.TextSize = 14
+    btn.Font = Enum.Font.SourceSansBold
+    btn.Parent = MainFrame
+    
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, 6)
+    corner.Parent = btn
+    
+    btn.MouseButton1Click:Connect(callback)
+end
+
+-- ตัวแปรสถานะ
+local isFloating = false
+local isSlow = false
+local isFast = false
+local isHighJump = false
+local platformPart = nil
+
+-- 1. ปุ่มลอยตัวไปหาผู้เล่นอื่น
+createButton("ลอยตัวไปหาผู้เล่นอื่น (Toggle/กดรัวได้)", 50, function()
+    isFloating = not isFloating
+    task.spawn(function()
+        while isFloating do
+            task.wait(0.1)
+            local character = LocalPlayer.Character
+            if character and character:FindFirstChild("HumanoidRootPart") then
+                local target = nil
+                local shortestDistance = math.huge
+                for _, player in ipairs(Players:GetPlayers()) do
+                    if player ~= LocalPlayer and player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+                        local dist = (character.HumanoidRootPart.Position - player.Character.HumanoidRootPart.Position).Magnitude
+                        if dist < shortestDistance then
+                            shortestDistance = dist
+                            target = player.Character.HumanoidRootPart
+                        end
+                    end
+                end
+                if target then
+                    character.HumanoidRootPart.CFrame = CFrame.new(character.HumanoidRootPart.Position, target.Position)
+                    character.HumanoidRootPart.Velocity = (target.Position - character.HumanoidRootPart.Position).Unit * 50
+                end
+            end
+        end
+    end)
+end)
+
+-- 2. AI พิมแชทว่า "กาก"
+createButton("AI พิมแชทว่า 'กาก'", 95, function()
+    pcall(function()
+        game:GetService("ReplicatedStorage"):FindFirstChild("DefaultChatSystemChatEvents"):FindFirstChild("SayMessageRequest"):FireServer("กาก", "All")
+    end)
+end)
+
+-- 3. วิ่งช้า
+createButton("สลับวิ่งช้า (Slow Walk)", 140, function()
+    isSlow = not isSlow
+    isFast = false
+    local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+    if hum then
+        hum.WalkSpeed = isSlow and 4 or 16
+    end
+end)
+
+-- 4. วิ่งเร็ว (+100 สปีด)
+createButton("วิ่งเร็ว (+100 สปีด)", 185, function()
+    isFast = not isFast
+    isSlow = false
+    local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+    if hum then
+        hum.WalkSpeed = isFast and 116 or 16
+    end
+end)
+
+-- 5. กระโดดสูง
+createButton("กระโดดสูง (High Jump)", 230, function()
+    isHighJump = not isHighJump
+    local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+    if hum then
+        hum.JumpPower = isHighJump and 150 or 50
+    end
+end)
+
+-- 6. ถือของเยอะ
+createButton("ถือของเยอะ (Spam Equip Tools)", 275, function()
+    local backpack = LocalPlayer:FindFirstChildOfClass("Backpack")
+    local character = LocalPlayer.Character
+    if backpack and character then
+        for _, tool in ipairs(backpack:GetChildren()) do
+            if tool:IsA("Tool") then
+                tool.Parent = character
+            end
+        end
+    end
+end)
+
+-- 7. สคริปต์ "ซ้อน" (ลอยขึ้นฟ้าสูงๆ พร้อมพื้นดินติดตัวตามไปด้วย)
+createButton("สคริปต์ 'ซ้อน' (ลอยฟ้า + พื้นดินตาม)", 320, function()
+    local character = LocalPlayer.Character
+    if character and character:FindFirstChild("HumanoidRootPart") then
+        local hrp = character.HumanoidRootPart
+        
+        -- สร้างพื้นดินใต้ตัว
+        if not platformPart or not platformPart.Parent then
+            platformPart = Instance.new("Part")
+            platformPart.Size = Vector3.new(15, 1, 15)
+            platformPart.Anchored = true
+            platformPart.BrickColor = BrickColor.new("Bright green")
+            platformPart.Parent = workspace
+        end
+        
+        -- พาตัวละครและพื้นลอยขึ้นไปสูงมากๆ
+        local targetPos = hrp.Position + Vector3.new(0, 500, 0)
+        hrp.CFrame = CFrame.new(targetPos)
+        platformPart.Position = targetPos - Vector3.new(0, 3.5, 0)
+        
+        -- ลูปคอยตามติดเท้าผู้เล่น
+        task.spawn(function()
+            while platformPart and platformPart.Parent and character and character:FindFirstChild("HumanoidRootPart") do
+                platformPart.Position = character.HumanoidRootPart.Position - Vector3.new(0, 3.5, 0)
+                task.wait(0.05)
+            end
+        end)
+    end
+end)
+
+-- 8. รีเซ็ตตัวละคร
+createButton("รีเซ็ตตัวละคร (Reset)", 365, function()
+    local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+    if hum then
+        hum.Health = 0
+    end
+end)
+
+-- 9. ปุ่มเลื่อน UI ขึ้น-ลง (Collapse / Expand UI)
+local isMinimized = false
+createButton("เลื่อน UI ขึ้น-ลง (Collapse/Expand)", 410, function()
+    isMinimized = not isMinimized
+    for _, child in ipairs(MainFrame:GetChildren()) do
+        if child:IsA("TextButton") and child.Name ~= "ToggleCollapse" then
+            child.Visible = not isMinimized
+        end
+    end
+    if isMinimized then
+        MainFrame.Size = UDim2.new(0, 400, 0, 50)
+    else
+        MainFrame.Size = UDim2.new(0, 400, 0, 380)
+    end
+end)
+
+-- ==========================================
+-- ระบบตรวจสอบคีย์
+-- ==========================================
+SubmitBtn.MouseButton1Click:Connect(function()
+    if KeyBox.Text == "HJKL120" then
+        KeyFrame.Visible = false
+        MainFrame.Visible = true
+        ToggleUIBtn.Visible = true
+    else
+        KeyBox.Text = ""
+        KeyBox.PlaceholderText = "คีย์ไม่ถูกต้อง! ลองใหม่อีกครั้ง"
+    end
+end)
+
+-- ระบบเปิด/ปิดหน้า UI หลักด้วยปุ่มเดียว
+local mainOpened = true
+ToggleUIBtn.MouseButton1Click:Connect(function()
+    mainOpened = not mainOpened
+    MainFrame.Visible = mainOpened
+end)
